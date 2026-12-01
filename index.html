@@ -267,18 +267,24 @@ function crossword(ws, saved) {
   const list = d => ws.filter(w => w.d === d).sort((a, b) => a.n - b.n).map(w => `<li data-d="${d}" data-r="${w.r}" data-c="${w.c}">${w.n}. ${esc(w.k)} (${w.a.length})</li>`).join('');
   return `<div class="cw" style="grid-template-columns:repeat(${N},1fr)">${g}</div><div class="cl"><b>Across</b><ol>${list('A')}</ol><b>Down</b><ol>${list('D')}</ol></div><button class="chk" id="chk">Check answers</button><p id="cwm"></p><div id="rev"></div>`;
 }
+function giftBox(html) {
+  const old = $('#gv'); if (old) old.remove();
+  const o = document.createElement('div'); o.id = 'gv';
+  o.innerHTML = `<div class="card"><button class="x" aria-label="Close">×</button><h2>🎁 Your gift!</h2>${html}</div>`;
+  o.onclick = e => { if (e.target === o || e.target.classList.contains('x')) o.remove(); };
+  document.body.append(o);
+}
 async function revealPhoto(x, quiet) {
   const box = $('#rev');
   if (box && x.path) { box.innerHTML = '<button class="chk" id="again">🎁 See your gift</button>'; $('#again').onclick = () => revealPhoto(x); }
-  if (quiet || !x.path) return;
-  const ps = [x.path, ...(x.extra || [])].filter(Boolean), res = await bucket().createSignedUrls(ps, 3600);
-  x.items = ps.map(p => ({u: ((res.data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u);
-  if (!x.items.length) return toast('Could not load the photo.');
-  const old = $('#gv'); if (old) old.remove();
-  const o = document.createElement('div'); o.id = 'gv';
-  o.innerHTML = `<div class="card"><button class="x" aria-label="Close">×</button><h2>🎁 Your gift!</h2>${pics(x)}</div>`;
-  o.onclick = e => { if (e.target === o || e.target.classList.contains('x')) o.remove(); };
-  document.body.append(o); bindCar(x);
+  if (quiet) return;
+  if (!x.path) return giftBox(giver ? '<p>No photo has been added to this day yet. Set its <b>media_path</b> in Supabase to the gift photo, for example surprises/27/gift.jpg.</p>' : '<p>Well done! 🎉</p>');
+  try {
+    const ps = [x.path, ...(x.extra || [])].filter(Boolean), res = await bucket().createSignedUrls(ps, 3600);
+    x.items = ps.map(p => ({u: ((res.data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u);
+    if (!x.items.length) { console.warn('Gift photo could not be loaded', res); return giftBox('<p>Sorry, the photo could not be loaded. Check the file name in <b>media_path</b> matches the uploaded file.</p>'); }
+    giftBox(pics(x)); bindCar(x);
+  } catch (e) { console.warn(e); giftBox('<p>Sorry, the photo could not be loaded.</p>'); }
 }
 // ----- Word search: the grid is built from your word list, the same way every time -----
 function wsBuild(cfg) {
@@ -309,7 +315,7 @@ function wordsearch(cfg, saved) {
   const b = wsBuild(cfg), found = (saved && saved.found) || [], mark = new Set();
   b.pl.filter(p => found.includes(p.w)).forEach(p => [...p.w].forEach((_, i) => mark.add((p.r + p.dr * i) + ',' + (p.c + p.dc * i))));
   const cells = b.g.map((row, r) => row.map((ch, c) => `<div class="wc${mark.has(r + ',' + c) ? ' ok' : ''}" data-r="${r}" data-c="${c}">${ch}</div>`).join('')).join('');
-  return `<div class="ws" style="grid-template-columns:repeat(${b.N},1fr)">${cells}</div><div class="wl">${b.words.map(w => `<span data-w="${w}"${found.includes(w) ? ' class="found"' : ''}>${w}</span>`).join('')}</div><p class="hint">Drag across a word, or tap its first and last letters.</p><p id="wsm">${found.length >= b.words.length ? '🎉 You found them all!' : ''}</p>`;
+  return `<div class="ws" style="grid-template-columns:repeat(${b.N},1fr)">${cells}</div><div class="wl">${b.words.map(w => `<span data-w="${w}"${found.includes(w) ? ' class="found"' : ''}>${w}</span>`).join('')}</div><p id="wsm">${found.length >= b.words.length ? '🎉 You found them all!' : ''}</p>`;
 }
 function saveWord(n, found) {
   if (giver) return;
