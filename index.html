@@ -153,7 +153,7 @@ let sb = null;
 try { sb = supabase.createClient(C.url, C.key); } catch (e) {}
 
 const $ = s => document.querySelector(s);
-const SZ = 'bssw' + 'tsws' + 'twsw' + 'wsww' + 'tsws' + 'wbww' + 'FfF'; // one letter per day: s=1x1 w=2x1 t=1x2 b=2x2 f=4x1 F=4x2
+const SZ = 'bssw' + 'tsws' + 'wwst' + 'wtws' + 'wwwt' + 'tbwf' + 'FfF'; // one letter per day: s=1x1 w=2x1 t=1x2 b=2x2 f=4x1 F=4x2
 const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'☕',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐'};
 const MONTH = new Date(C.year, 11, 1).toLocaleString('en-GB', {month: 'short'});
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
