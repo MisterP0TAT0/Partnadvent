@@ -432,10 +432,11 @@ function saveProg(n, guesses) {
 function scratchCard(x) {
   return `<div class="scratch"><div class="ticket"><div class="big">☕ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Redeem in person, any time.</p></div><canvas id="sc"></canvas></div>`;
 }
-function bindScratch(n, x) {
+function bindScratch(n, x, tries = 0) {
   const cv = $('#sc'); if (!cv) return;
   if (x.saved && x.saved.scratched) { cv.remove(); return; }
   const box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 2), W = box.clientWidth, H = box.clientHeight;
+  if ((!W || !H) && tries < 20) return requestAnimationFrame(() => bindScratch(n, x, tries + 1));
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#b8bcc4'); gr.addColorStop(.5, '#e9ebef'); gr.addColorStop(1, '#a9aeb7');
@@ -560,7 +561,7 @@ async function show(n) {
   if (['crossword', 'wordsearch', 'code', 'voucher', 'jigsaw'].includes(x.t) && !giver) { const r = await sb.from('calendar_crossword').select('guesses').eq('day', n).maybeSingle(); x.saved = (r.data && r.data.guesses) || {}; }
   const ps = [x.path, ...(x.extra || [])].filter(Boolean); x.items = [];
   if (ps.length && x.t !== 'crossword' && x.t !== 'code') { const res = await bucket().createSignedUrls(ps, 3600), data = res.data; x.items = ps.map(p => ({u: ((data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u); x.url = x.items[0] && x.items[0].u; if (x.items.length < ps.length) { console.warn('Could not load files', res); toast(`${ps.length - x.items.length} of ${ps.length} files could not be loaded.`); } }
-  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2>${body(x)}`; bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); autoVid($('#card'));
+  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); autoVid($('#card'));
   $('#ov').classList.add('on'); $('#card .x').focus();
 }
 function close() {
