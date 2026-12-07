@@ -93,11 +93,18 @@ main{max-width:520px;margin:0 auto}
 .jb{position:relative;margin:8px auto 12px;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px;overflow:hidden;background:#e9dfc8}
 .pc{position:absolute;box-sizing:border-box;box-shadow:inset 0 0 0 1.5px rgba(251,246,234,.95);border-radius:4px;cursor:grab;touch-action:none;transition:left .25s,top .25s,opacity .6s}
 .pc.lift{transition:none;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:grabbing}.pc.sel{outline:3px solid #1a57d6;outline-offset:-3px;z-index:3}
-.jfull{position:absolute;inset:0;background-size:100% 100%;opacity:0;transition:opacity .8s}
-.jb.done .jfull{opacity:1}.jb.done .pc{opacity:0;pointer-events:none;transition:opacity .01s .9s}
+.jfull{position:absolute;inset:0;background-size:100% 100%;opacity:0;transition:opacity .8s .3s}
+.jb.done .jfull{opacity:1}.jb.done{touch-action:pan-y;animation:jpop 1.2s ease .2s}.jb.done .pc{opacity:0;pointer-events:none;box-shadow:none;border-radius:0;transition:opacity .01s 1s,box-shadow .3s}
 #jm{text-align:center}
-.reveal{font:italic 700 1.5rem/1.4 var(--serif);color:var(--red);background:linear-gradient(135deg,#fff6d6,#ffe39a);border:2px dashed var(--gold);border-radius:18px;padding:18px 14px;margin:10px 0 4px;box-shadow:0 4px 14px rgba(200,140,30,.25);white-space:pre-wrap;animation:pop .5s cubic-bezier(.2,1.4,.4,1) .4s backwards}
+.reveal{font:italic 700 1.5rem/1.4 var(--serif);color:var(--red);background:linear-gradient(135deg,#fff6d6,#ffe39a);border:2px dashed var(--gold);border-radius:18px;padding:18px 14px;margin:10px 0 4px;box-shadow:0 4px 14px rgba(200,140,30,.25);white-space:pre-wrap;animation:pop .5s cubic-bezier(.2,1.4,.4,1) 1.5s backwards}.reveal.now{animation-delay:0s}
 .reveal::before{content:"🎁";display:block;font-size:2.2rem;margin-bottom:6px}
+@keyframes jpop{0%{transform:scale(1)}35%{transform:scale(1.05);box-shadow:0 0 36px 8px rgba(230,179,74,.85)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(230,179,74,0)}}
+.jb::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%);transform:translateX(-130%)}
+.jb.done::after{animation:shine 1.1s ease .8s}@keyframes shine{to{transform:translateX(130%)}}
+.jdone{display:block;margin:8px auto 12px;border-radius:10px;background:#e9dfc8}
+.door.open .tick{position:absolute;top:6px;right:8px;z-index:4;width:20px;height:20px;border-radius:50%;background:#2e8b57;color:#fff;font:700 .8rem/20px var(--body);text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pzbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e4f4e8;border-radius:12px;padding:6px 12px;margin:-4px 0 12px;font-size:.9rem;color:#1f5a3d}
+.redo{font:inherit;font-size:.85rem;border:1px solid #1f5a3d;background:#fff;color:#1f5a3d;border-radius:99px;padding:3px 10px;cursor:pointer}
 .dots{display:flex;justify-content:center;gap:8px;margin-bottom:12px}.dots i{width:10px;height:10px;border-radius:50%;background:#d8c9a6;cursor:pointer;transition:.2s}.dots i.on{background:var(--red);transform:scale(1.2)}
 .card p{line-height:1.65;margin-bottom:10px;white-space:pre-wrap}
 .card .poem{font-style:italic;font-size:1.1rem;text-align:center;line-height:1.9}
@@ -170,6 +177,21 @@ const MONTH = new Date(C.year, 11, 1).toLocaleString('en-GB', {month: 'short'});
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D = {}, opened = {}, me = null, giver = false, testDate = '', intro = true, fresh = 0, peek = {}, pend = false, timer = null;
 
+let dirty = false, prog = {};
+const PK = n => 'advent-prog-' + C.year + '-' + n;
+const PUZ = ['crossword', 'wordsearch', 'code', 'voucher', 'jigsaw'];
+const isDone = n => !!(prog[n] && (prog[n].solved || prog[n].scratched));
+async function loadProg(n) {
+  if (giver) { try { return JSON.parse(localStorage.getItem(PK(n)) || '{}') || {}; } catch (e) { return {}; } }
+  const r = await sb.from('calendar_crossword').select('guesses').eq('day', n).maybeSingle();
+  return (r.data && r.data.guesses) || {};
+}
+async function loadAllProg() {
+  prog = {};
+  if (giver) { for (let n = 1; n <= C.all; n++) { try { const v = JSON.parse(localStorage.getItem(PK(n)) || 'null'); if (v) prog[n] = v; } catch (e) {} } return; }
+  const r = await sb.from('calendar_crossword').select('day,guesses');
+  (r.data || []).forEach(row => prog[row.day] = row.guesses || {});
+}
 const today = () => { const d = testDate ? new Date(testDate + 'T12:00:00') : new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const doorDate = n => new Date(C.year, 11, n);
 // Doors 26-27 are secret: they only appear once door 25 is opened, then each opens on its own date
@@ -204,7 +226,7 @@ async function start(user) {
     const before = sig(); await load(); if (sig() !== before) render();
   }, 30000);
 }
-const sig = () => Object.keys(opened).join() + '|' + Object.keys(D).length + '|' + (+today()) + '|' + Math.floor(Date.now() / 3000000);
+const sig = () => Object.keys(prog).filter(isDone).join() + '#' + Object.keys(opened).join() + '|' + Object.keys(D).length + '|' + (+today()) + '|' + Math.floor(Date.now() / 3000000);
 
 /* ============ DATA ============ */
 async function load() {
@@ -213,6 +235,7 @@ async function load() {
   opened = {}; (o.data || []).forEach(r => opened[r.day] = Date.parse(r.opened_at));
   D = {};
   (d.data || []).forEach(r => D[r.day] = {t: ({image: 'photo', song: 'music'})[r.type] || r.type, title: r.title, text: r.message, path: r.media_path, spotify: r.spotify_url, tp: r.thumb_path || ((r.type === 'image' || r.type === 'gift') ? r.media_path : ''), fit: r.thumb_fit === 'cover' ? 'cover' : 'contain', extra: r.extra_paths || [], caps: r.captions || [], puzzle: r.puzzle});
+  await loadAllProg();
   const pics = Object.values(D).filter(x => x.tp);
   if (pics.length) {
     const {data} = await bucket().createSignedUrls(pics.map(x => x.tp), 3600);
@@ -243,7 +266,7 @@ function render() {
     const x = D[n] || {t: 'note', title: '', text: ''}, isOpen = !!opened[n] || (giver && !!peek[n]), ready = isReady(n), w = ' ' + SZ[n - 1];
     if (isOpen) {
       const im = x.thumb || '';
-      return `<button class="door open${im ? ' img' : ''}${w}${n === fresh ? ' flip' : ''}" data-n="${n}" style="--i:${n};${im ? `background:#faf4e6 url('${im}') center/${x.fit || 'contain'} no-repeat` : ''}" aria-label="Day ${n}, opened"><span class="num">${n}</span>${im ? '' : `<span class="ic">${ICON[x.t]}</span>`}<span class="cap">${esc(x.title)}<small>${giver ? (opened[n] ? 'Opened ' + fmt(opened[n]) : 'Preview only') : ''}</small></span></button>`;
+      return `<button class="door open${im ? ' img' : ''}${w}${n === fresh ? ' flip' : ''}" data-n="${n}" style="--i:${n};${im ? `background:#faf4e6 url('${im}') center/${x.fit || 'contain'} no-repeat` : ''}" aria-label="Day ${n}, opened"><span class="num">${n}</span>${im ? '' : `<span class="ic">${ICON[x.t]}</span>`}<span class="cap">${esc(x.title)}<small>${giver ? (opened[n] ? 'Opened ' + fmt(opened[n]) : 'Preview only') : ''}</small></span>${isDone(n) ? '<span class="tick">✓</span>' : ''}</button>`;
     }
     return `<button class="door c${n > C.total ? 5 : n % 5}${w}${ready ? ' ready' : ''}${fresh === C.total && n > C.total ? ' appear' : ''}" data-n="${n}" style="--i:${n}" aria-label="Day ${n}, ${ready ? 'ready to open' : 'locked'}"><span class="num">${n}</span><span class="bow"><b></b></span><i class="knob"></i></button>`;
   }).join('');
@@ -341,14 +364,7 @@ function wordsearch(cfg, saved) {
   const cells = b.g.map((row, r) => row.map((ch, c) => `<div class="wc${mark.has(r + ',' + c) ? ' ok' : ''}" data-r="${r}" data-c="${c}">${ch}</div>`).join('')).join('');
   return `<div class="ws" style="grid-template-columns:repeat(${b.N},1fr)">${cells}</div><div class="wl">${b.words.map(w => `<span data-w="${w}"${found.includes(w) ? ' class="found"' : ''}>${w}</span>`).join('')}</div><p id="wsm">${found.length >= b.words.length ? '🎉 You found them all!' : ''}</p>`;
 }
-function saveWord(n, found) {
-  if (giver) return;
-  clearTimeout(cwTimer);
-  cwTimer = setTimeout(async () => {
-    const {error} = await sb.from('calendar_crossword').upsert({day: n, guesses: {found}, updated_at: new Date().toISOString()});
-    if (error && !cwWarned) { cwWarned = true; toast('Could not save your puzzle progress.'); }
-  }, 300);
-}
+function saveWord(n, found, solved) { clearTimeout(cwTimer); cwTimer = setTimeout(() => saveProg(n, {found, solved: !!solved}), 300); }
 function bindWord(n, x) {
   const g = $('.ws'); if (!g) return;
   const b = wsBuild(x.puzzle), found = new Set((x.saved && x.saved.found) || []);
@@ -366,7 +382,7 @@ function bindWord(n, x) {
     if (w) {
       found.add(w); cells.forEach(c => c.classList.add('ok'));
       const tag = $(`.wl [data-w="${w}"]`); if (tag) tag.classList.add('found');
-      saveWord(n, [...found]); burst(cells[cells.length - 1]);
+      const all = found.size >= b.words.length; saveWord(n, [...found], all); burst(cells[cells.length - 1]); if (all) { celebrate(g); markDone(n, x); }
       if (found.size >= b.words.length) $('#wsm').textContent = '🎉 You found them all!';
     }
     sel = []; tap = null; paint();
@@ -398,10 +414,7 @@ async function unlockPics(x) {
     bindCar(x); autoVid(box);
   } catch (e) { console.warn(e); box.dataset.busy = ''; $('#cm').textContent = '🔓 Unlocked, but the photos could not be loaded.'; }
 }
-async function saveCode(n) {
-  const {error} = await sb.from('calendar_crossword').upsert({day: n, guesses: {solved: true}, updated_at: new Date().toISOString()});
-  if (error && !cwWarned) { cwWarned = true; toast('Could not save your progress.'); }
-}
+async function saveCode(n) { await saveProg(n, {solved: true}); }
 function bindCode(n, x) {
   const inp = $('#cin'); if (!inp) return;
   const want = norm((x.puzzle || {}).answer);
@@ -413,7 +426,7 @@ function bindCode(n, x) {
   };
   const done = quiet => {
     $('#cm').textContent = '🔓 Unlocked!'; if (hb) hb.hidden = true; inp.disabled = true; $('#cgo').disabled = true;
-    if (!quiet) { burst($('#cgo')); if (!giver) saveCode(n); }
+    if (!quiet) { celebrate($('#cgo')); saveCode(n); markDone(n, x); }
     unlockPics(x);
   };
   if (x.saved && x.saved.solved) { inp.value = String(x.puzzle.answer).toUpperCase(); done(true); }
@@ -424,9 +437,20 @@ function bindCode(n, x) {
   $('#cgo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 function saveProg(n, guesses) {
-  if (giver) return;
-  sb.from('calendar_crossword').upsert({day: n, guesses, updated_at: new Date().toISOString()})
+  prog[n] = guesses;
+  if (giver) { try { localStorage.setItem(PK(n), JSON.stringify(guesses)); } catch (e) {} return Promise.resolve(); }
+  return sb.from('calendar_crossword').upsert({day: n, guesses, updated_at: new Date().toISOString()})
     .then(r => { if (r.error && !cwWarned) { cwWarned = true; toast('Could not save your progress.'); } });
+}
+function markDone(n, x) { prog[n] = Object.assign({}, prog[n] || {}, {solved: true}); dirty = true; pzBar(n, x); }
+function pzBar(n, x) {
+  const b = $('#pzbar'); if (!b) return;
+  b.innerHTML = PUZ.includes(x.t) && isDone(n) ? '<div class="pzbar"><span>✅ Completed</span><button class="redo" id="redo">↺ Do it again</button></div>' : '';
+  const r = $('#redo');
+  if (r) r.onclick = async () => {
+    if (!confirm('Start this one again? Your progress on it will be cleared.')) return;
+    await saveProg(n, {}); x.saved = {}; x.items = []; dirty = true; await show(n);
+  };
 }
 // ----- Scratch card (vouchers): scratch away the coating until about 70% is clear -----
 function scratchCard(x) {
@@ -434,7 +458,7 @@ function scratchCard(x) {
 }
 function bindScratch(n, x, tries = 0) {
   const cv = $('#sc'); if (!cv) return;
-  if (x.saved && x.saved.scratched) { cv.remove(); return; }
+  if (x.saved && (x.saved.scratched || x.saved.solved)) { cv.remove(); return; }
   const box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 2), W = box.clientWidth, H = box.clientHeight;
   if ((!W || !H) && tries < 20) return requestAnimationFrame(() => bindScratch(n, x, tries + 1));
   cv.width = W * dpr; cv.height = H * dpr;
@@ -447,7 +471,7 @@ function bindScratch(n, x, tries = 0) {
   let last = null, done = false, t = 0;
   const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const cleared = () => { const d = g.getImageData(0, 0, cv.width, cv.height).data; let c = 0, tot = 0; for (let i = 3; i < d.length; i += 64) { tot++; if (d[i] < 128) c++; } return c / tot; };
-  const check = () => { if (done || cleared() < 0.7) return; done = true; cv.classList.add('gone'); burst(box); saveProg(n, {scratched: true}); setTimeout(() => cv.remove(), 700); };
+  const check = () => { if (done || cleared() < 0.7) return; done = true; cv.classList.add('gone'); celebrate(box); saveProg(n, {scratched: true, solved: true}); markDone(n, x); setTimeout(() => cv.remove(), 700); };
   cv.onpointerdown = e => { if (done) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); last = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(last[0] + .1, last[1]); g.stroke(); };
   cv.onpointermove = e => { if (!last || done) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; if (Date.now() - t > 120) { t = Date.now(); check(); } };
   cv.onpointerup = cv.onpointercancel = () => { last = null; check(); };
@@ -472,9 +496,12 @@ function bindJig(n, x) {
     const layout = () => perm.forEach((p, s) => { els[p].style.left = (s % cols) * 100 / cols + '%'; els[p].style.top = Math.floor(s / cols) * 100 / rows + '%'; });
     const slotOf = el => perm.indexOf(+el.dataset.p);
     const finish = quiet => {
-      over = true; clearTimeout(jt); jb.classList.add('done');
-      $('#jm').innerHTML = '<p><b>🧩 You did it!</b></p>' + (x.text ? `<div class="reveal">${esc(x.text)}</div>` : '');
-      if (!quiet) { burst(jb); saveProg(n, {solved: true}); }
+      over = true; clearTimeout(jt);
+      const still = () => { const f = document.createElement('img'); f.className = 'jdone'; f.alt = ''; f.src = u; f.style.width = jb.style.width; f.style.aspectRatio = jb.style.aspectRatio; jb.replaceWith(f); };
+      $('#jm').innerHTML = '<p><b>🧩 You did it!</b></p>' + (x.text ? `<div class="reveal${quiet ? ' now' : ''}">${esc(x.text)}</div>` : '');
+      if (quiet) return still();
+      jb.classList.add('done'); celebrate(jb); saveProg(n, {solved: true}); markDone(n, x);
+      setTimeout(still, 2300);
     };
     const swap = (a, b) => {
       [perm[a], perm[b]] = [perm[b], perm[a]]; layout();
@@ -508,14 +535,14 @@ function bindJig(n, x) {
   im.src = u;
 }
 let cwTimer, cwWarned = false;
-function saveCross(n, ins) {
+function saveCross(n, ins, solved) {
   clearTimeout(cwTimer);
-  cwTimer = setTimeout(async () => {
+  cwTimer = setTimeout(() => {
     const guesses = {};
     ins.forEach(i => { if (i.value) guesses[i.dataset.r + ',' + i.dataset.c] = i.value; });
-    const {error} = await sb.from('calendar_crossword').upsert({day: n, guesses, updated_at: new Date().toISOString()});
-    if (error && !cwWarned) { cwWarned = true; toast('Could not save your puzzle progress.'); }
-  }, 700);
+    if (solved || (prog[n] && prog[n].solved)) guesses.solved = true;
+    saveProg(n, guesses);
+  }, solved ? 0 : 700);
 }
 function bindCross(n, x) {
   const g = $('.cw'); if (!g) return;
@@ -523,20 +550,20 @@ function bindCross(n, x) {
   const at = (r, c) => g.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
   ins.forEach(i => {
     i.onfocus = () => i.select();
-    i.oninput = () => { i.value = i.value.slice(-1).toUpperCase(); i.classList.remove('bad'); if (!giver) saveCross(n, ins); if (i.value) { const n = at(+i.dataset.r + (dir === 'D' ? 1 : 0), +i.dataset.c + (dir === 'A' ? 1 : 0)); if (n) n.focus(); } };
+    i.oninput = () => { i.value = i.value.slice(-1).toUpperCase(); i.classList.remove('bad'); saveCross(n, ins); if (i.value) { const n = at(+i.dataset.r + (dir === 'D' ? 1 : 0), +i.dataset.c + (dir === 'A' ? 1 : 0)); if (n) n.focus(); } };
     i.onkeydown = e => {
       const r = +i.dataset.r, c = +i.dataset.c;
-      if (e.key === 'Backspace' && !i.value) { const p = at(r - (dir === 'D' ? 1 : 0), c - (dir === 'A' ? 1 : 0)); if (p) { p.focus(); p.value = ''; if (!giver) saveCross(n, ins); } }
+      if (e.key === 'Backspace' && !i.value) { const p = at(r - (dir === 'D' ? 1 : 0), c - (dir === 'A' ? 1 : 0)); if (p) { p.focus(); p.value = ''; saveCross(n, ins); } }
       else if (e.key.startsWith('Arrow')) { e.preventDefault(); const d = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]}[e.key]; dir = d[0] ? 'D' : 'A'; const n = at(r + d[0], c + d[1]); if (n) n.focus(); }
     };
   });
   $('.cl').onclick = e => { const li = e.target.closest('li'); if (!li) return; dir = li.dataset.d; const f = at(+li.dataset.r, +li.dataset.c); if (f) f.focus(); };
-  if (ins.every(i => i.value && i.value === i.dataset.a)) { $('#cwm').textContent = '🎉 You solved it!'; revealPhoto(x, true); }
+  if (ins.every(i => i.value && i.value === i.dataset.a)) { $('#cwm').textContent = '🎉 You solved it!'; revealPhoto(x, true); if (!isDone(n)) { saveCross(n, ins, true); markDone(n, x); } }
   $('#chk').onclick = () => {
     let ok = true;
     ins.forEach(i => { const right = i.value === i.dataset.a; i.classList.toggle('bad', !!i.value && !right); if (!right) ok = false; });
     $('#cwm').textContent = ok ? '🎉 You solved it!' : 'Keep going. Red squares are not right yet.';
-    if (ok) { burst($('#chk')); revealPhoto(x); }
+    if (ok) { celebrate($('#chk')); revealPhoto(x); saveCross(n, ins, true); markDone(n, x); }
   };
 }
 function body(x) {
@@ -558,15 +585,15 @@ function body(x) {
 }
 async function show(n) {
   const x = D[n]; if (!x) return;
-  if (['crossword', 'wordsearch', 'code', 'voucher', 'jigsaw'].includes(x.t) && !giver) { const r = await sb.from('calendar_crossword').select('guesses').eq('day', n).maybeSingle(); x.saved = (r.data && r.data.guesses) || {}; }
+  if (PUZ.includes(x.t)) { x.saved = await loadProg(n); prog[n] = x.saved; }
   const ps = [x.path, ...(x.extra || [])].filter(Boolean); x.items = [];
   if (ps.length && x.t !== 'crossword' && x.t !== 'code') { const res = await bucket().createSignedUrls(ps, 3600), data = res.data; x.items = ps.map(p => ({u: ((data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u); x.url = x.items[0] && x.items[0].u; if (x.items.length < ps.length) { console.warn('Could not load files', res); toast(`${ps.length - x.items.length} of ${ps.length} files could not be loaded.`); } }
-  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); autoVid($('#card'));
+  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2><div id="pzbar"></div>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); pzBar(n, x); autoVid($('#card'));
   $('#ov').classList.add('on'); $('#card .x').focus();
 }
 function close() {
   $('#ov').classList.remove('on'); $('#card').innerHTML = '';
-  if (pend) { pend = false; render(); setTimeout(() => fresh = 0, 900); }
+  if (pend) { pend = false; dirty = false; render(); setTimeout(() => fresh = 0, 900); } else if (dirty) { dirty = false; render(); }
 }
 function nope(n) {
   const days = Math.round((doorDate(n) - today()) / 864e5), d = doorDate(n).toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
@@ -590,6 +617,11 @@ $('#grid').addEventListener('click', async e => {
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov' || e.target.classList.contains('x')) close(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#gv')) $('#gv').remove(); else close(); } });
 
+function celebrate(el) {
+  const r = el.getBoundingClientRect();
+  [[.5, .5], [.15, .7], [.85, .7], [.3, .25], [.7, .25]].forEach(([fx, fy], i) => setTimeout(() =>
+    burst({getBoundingClientRect: () => ({left: r.left + r.width * fx, top: r.top + r.height * fy, width: 0, height: 0})}), i * 170));
+}
 function burst(el) {
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   for (let i = 0; i < 24; i++) {
@@ -606,7 +638,7 @@ function tools() {
   $('#banner').innerHTML = `<div class="banner">Organiser view: doors you open here are a preview only and are not saved.<br>Pretend today is <input type="date" id="td" value="${iso(new Date())}"> <button id="tr">Use real date</button> <button id="cp">Clear previews</button> <button id="rs">Reset ${esc(C.name)}'s doors</button></div>`;
   $('#td').onchange = e => { testDate = e.target.value; intro = true; render(); };
   $('#tr').onclick = () => { testDate = ''; $('#td').value = iso(new Date()); intro = true; render(); };
-  $('#cp').onclick = () => { peek = {}; intro = true; render(); };
+  $('#cp').onclick = () => { peek = {}; for (let i = 1; i <= C.all; i++) { try { localStorage.removeItem(PK(i)); } catch (e) {} } prog = {}; intro = true; render(); };
   $('#rs').onclick = async () => {
     if (!confirm(`Reset all of ${C.name}'s opened doors?`)) return;
     const {error} = await sb.from('calendar_opens').delete().gte('day', 1);
