@@ -88,6 +88,13 @@ main{max-width:520px;margin:0 auto}
 .codein{display:flex;gap:8px}.codein input{flex:1;min-width:0;font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:1.5px solid #c9b88f;text-transform:uppercase;background:#fff}
 .hintbtn{margin-top:10px;font:inherit;font-size:.9rem;padding:6px 14px;border-radius:99px;border:1px solid #d8b86a;background:#fff;cursor:pointer;color:var(--ink)}#chtxt{margin:8px 0 0;background:#fff6d6;border-radius:10px;padding:8px 12px;font-size:.92rem}#chtxt:empty{display:none}
 .codein input.bad{border-color:#c8282f;background:#ffd9d9;animation:sh .4s}#cm{margin-top:8px}#cpics{margin-top:6px}
+.scratch{position:relative;margin-bottom:12px}.scratch .ticket{margin-bottom:0;min-height:150px;display:flex;flex-direction:column;justify-content:center}
+#sc{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;touch-action:none;cursor:crosshair;transition:opacity .6s}#sc.gone{opacity:0;pointer-events:none}
+.jb{position:relative;margin:8px auto 12px;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px;overflow:hidden;background:#e9dfc8}
+.pc{position:absolute;box-sizing:border-box;box-shadow:inset 0 0 0 1.5px rgba(251,246,234,.95);border-radius:4px;cursor:grab;touch-action:none;transition:left .25s,top .25s,opacity .6s}
+.pc.lift{transition:none;z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:grabbing}.pc.sel{outline:3px solid #1a57d6;outline-offset:-3px;z-index:3}
+.jfull{position:absolute;inset:0;background-size:100% 100%;opacity:0;transition:opacity .8s}
+.jb.done .jfull{opacity:1}.jb.done .pc{opacity:0;pointer-events:none;transition:opacity .01s .9s}
 .dots{display:flex;justify-content:center;gap:8px;margin-bottom:12px}.dots i{width:10px;height:10px;border-radius:50%;background:#d8c9a6;cursor:pointer;transition:.2s}.dots i.on{background:var(--red);transform:scale(1.2)}
 .card p{line-height:1.65;margin-bottom:10px;white-space:pre-wrap}
 .card .poem{font-style:italic;font-size:1.1rem;text-align:center;line-height:1.9}
@@ -155,7 +162,7 @@ try { sb = supabase.createClient(C.url, C.key); } catch (e) {}
 
 const $ = s => document.querySelector(s);
 const SZ = 'bssw' + 'tsws' + 'wwst' + 'wtws' + 'wwwt' + 'tbwf' + 'FfF'; // one letter per day: s=1x1 w=2x1 t=1x2 b=2x2 f=4x1 F=4x2
-const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'☕',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐'};
+const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'☕',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐',jigsaw:'🧩'};
 const MONTH = new Date(C.year, 11, 1).toLocaleString('en-GB', {month: 'short'});
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D = {}, opened = {}, me = null, giver = false, testDate = '', intro = true, fresh = 0, peek = {}, pend = false, timer = null;
@@ -413,6 +420,89 @@ function bindCode(n, x) {
   };
   $('#cgo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
 }
+function saveProg(n, guesses) {
+  if (giver) return;
+  sb.from('calendar_crossword').upsert({day: n, guesses, updated_at: new Date().toISOString()})
+    .then(r => { if (r.error && !cwWarned) { cwWarned = true; toast('Could not save your progress.'); } });
+}
+// ----- Scratch card (vouchers): scratch away the coating until about 70% is clear -----
+function scratchCard(x) {
+  return `<div class="scratch"><div class="ticket"><div class="big">☕ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Redeem in person, any time.</p></div><canvas id="sc"></canvas></div>`;
+}
+function bindScratch(n, x) {
+  const cv = $('#sc'); if (!cv) return;
+  if (x.saved && x.saved.scratched) { cv.remove(); return; }
+  const box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 2), W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#b8bcc4'); gr.addColorStop(.5, '#e9ebef'); gr.addColorStop(1, '#a9aeb7');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .5})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+  g.fillStyle = '#6b6f78'; g.font = '700 18px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✨ Scratch to reveal ✨', W / 2, H / 2);
+  g.globalCompositeOperation = 'destination-out'; g.lineWidth = 36; g.lineCap = 'round'; g.lineJoin = 'round';
+  let last = null, done = false, t = 0;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const cleared = () => { const d = g.getImageData(0, 0, cv.width, cv.height).data; let c = 0, tot = 0; for (let i = 3; i < d.length; i += 64) { tot++; if (d[i] < 128) c++; } return c / tot; };
+  const check = () => { if (done || cleared() < 0.7) return; done = true; cv.classList.add('gone'); burst(box); saveProg(n, {scratched: true}); setTimeout(() => cv.remove(), 700); };
+  cv.onpointerdown = e => { if (done) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); last = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(last[0] + .1, last[1]); g.stroke(); };
+  cv.onpointermove = e => { if (!last || done) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; if (Date.now() - t > 120) { t = Date.now(); check(); } };
+  cv.onpointerup = cv.onpointercancel = () => { last = null; check(); };
+}
+// ----- Jigsaw: 20 pieces, drag one onto another (or tap two) to swap; the borders vanish when it is complete -----
+function jigsawBox(x) {
+  return `<p>Put the pieces back together. Drag a piece onto another to swap them, or tap two pieces.</p><div class="jb" id="jb"></div><div id="jm"></div>`;
+}
+function bindJig(n, x) {
+  const jb = $('#jb'); if (!jb) return;
+  if (!x.url) { jb.outerHTML = `<p>${giver ? 'No image yet. Set media_path for this day in Supabase.' : ''}</p>`; return; }
+  const u = x.url, im = new Image();
+  im.onload = () => {
+    const W = im.naturalWidth, H = im.naturalHeight, land = W >= H, cols = land ? 5 : 4, rows = land ? 4 : 5, N = cols * rows;
+    jb.style.aspectRatio = W + ' / ' + H; jb.style.width = `min(100%, ${(60 * W / H).toFixed(1)}vh)`;
+    jb.innerHTML = `<div class="jfull" style="background-image:url('${u}')"></div>` + [...Array(N)].map((_, p) =>
+      `<div class="pc" data-p="${p}" style="width:${100 / cols}%;height:${100 / rows}%;background-image:url('${u}');background-size:${cols * 100}% ${rows * 100}%;background-position:${(p % cols) / (cols - 1) * 100}% ${Math.floor(p / cols) / (rows - 1) * 100}%"></div>`).join('');
+    const els = [...jb.querySelectorAll('.pc')], sv = x.saved || {};
+    let perm = [...Array(N).keys()], sel = null, drag = null, over = false, jt;
+    if (sv.perm && sv.perm.length === N) perm = sv.perm.slice();
+    else do { for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; } } while (perm.every((p, i) => p === i));
+    const layout = () => perm.forEach((p, s) => { els[p].style.left = (s % cols) * 100 / cols + '%'; els[p].style.top = Math.floor(s / cols) * 100 / rows + '%'; });
+    const slotOf = el => perm.indexOf(+el.dataset.p);
+    const finish = quiet => {
+      over = true; clearTimeout(jt); jb.classList.add('done');
+      $('#jm').innerHTML = '<p><b>🧩 You did it!</b></p>' + (x.text ? `<p>${esc(x.text)}</p>` : '');
+      if (!quiet) { burst(jb); saveProg(n, {solved: true}); }
+    };
+    const swap = (a, b) => {
+      [perm[a], perm[b]] = [perm[b], perm[a]]; layout();
+      if (perm.every((p, i) => p === i)) finish(); else { clearTimeout(jt); jt = setTimeout(() => saveProg(n, {perm}), 600); }
+    };
+    layout();
+    if (sv.solved) { perm = [...Array(N).keys()]; layout(); finish(true); }
+    const clearSel = () => { if (sel) sel.classList.remove('sel'); sel = null; };
+    jb.onpointerdown = e => { const el = e.target.closest('.pc'); if (!el || over) return; e.preventDefault(); jb.setPointerCapture(e.pointerId); drag = {el, x: e.clientX, y: e.clientY, moved: false}; };
+    jb.onpointermove = e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+      drag.moved = true; drag.el.classList.add('lift'); drag.el.style.transform = `translate(${dx}px,${dy}px)`;
+    };
+    jb.onpointerup = e => {
+      if (!drag) return;
+      const {el, moved} = drag; drag = null; el.classList.remove('lift'); el.style.transform = '';
+      const from = slotOf(el);
+      if (moved) {
+        const r = jb.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * cols), rw = Math.floor((e.clientY - r.top) / r.height * rows), to = rw * cols + c;
+        clearSel(); if (c >= 0 && c < cols && rw >= 0 && rw < rows && to !== from) swap(from, to);
+        return;
+      }
+      if (!sel) { sel = el; el.classList.add('sel'); }
+      else if (sel === el) clearSel();
+      else { const a = slotOf(sel); clearSel(); swap(a, from); }
+    };
+    jb.onpointercancel = () => { if (drag) { drag.el.classList.remove('lift'); drag.el.style.transform = ''; drag = null; } };
+  };
+  im.src = u;
+}
 let cwTimer, cwWarned = false;
 function saveCross(n, ins) {
   clearTimeout(cwTimer);
@@ -452,7 +542,8 @@ function body(x) {
     
     case 'music': return (u ? `<audio controls src="${u}"></audio>` : '') + spot(x.spotify) + tx;
     case 'note': return `<div class="note">${esc(x.text).replace(/\n/g, '<br>')}</div>`;
-    case 'voucher': return `<div class="ticket"><div class="big">☕ Voucher</div><p style="margin:6px 0 0">Redeem in person, any time.</p></div>` + tx;
+    case 'voucher': return scratchCard(x);
+    case 'jigsaw': return jigsawBox(x);
     case 'code': return tx + codepuzzle(x);
     case 'wordsearch': return tx + wordsearch(x.puzzle, x.saved);
     case 'crossword': return tx + crossword(x.puzzle, x.saved);
@@ -463,10 +554,10 @@ function body(x) {
 }
 async function show(n) {
   const x = D[n]; if (!x) return;
-  if ((x.t === 'crossword' || x.t === 'wordsearch' || x.t === 'code') && !giver) { const r = await sb.from('calendar_crossword').select('guesses').eq('day', n).maybeSingle(); x.saved = (r.data && r.data.guesses) || {}; }
+  if (['crossword', 'wordsearch', 'code', 'voucher', 'jigsaw'].includes(x.t) && !giver) { const r = await sb.from('calendar_crossword').select('guesses').eq('day', n).maybeSingle(); x.saved = (r.data && r.data.guesses) || {}; }
   const ps = [x.path, ...(x.extra || [])].filter(Boolean); x.items = [];
   if (ps.length && x.t !== 'crossword' && x.t !== 'code') { const res = await bucket().createSignedUrls(ps, 3600), data = res.data; x.items = ps.map(p => ({u: ((data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u); x.url = x.items[0] && x.items[0].u; if (x.items.length < ps.length) { console.warn('Could not load files', res); toast(`${ps.length - x.items.length} of ${ps.length} files could not be loaded.`); } }
-  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2>${body(x)}`; bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); autoVid($('#card'));
+  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2>${body(x)}`; bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); autoVid($('#card'));
   $('#ov').classList.add('on'); $('#card .x').focus();
 }
 function close() {
