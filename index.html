@@ -64,6 +64,16 @@ main{max-width:520px;margin:0 auto}
 .card .d{font-size:.85rem;opacity:.7}
 .card img,.card video{width:100%;border-radius:14px;margin-bottom:12px;display:block}
 .card audio{width:100%;margin:6px 0 12px}.card iframe{width:100%;border:0;border-radius:12px;margin-bottom:8px;display:block}
+.voice-cassette{width:min(100%,248px);aspect-ratio:248/152;margin:0 auto 7px;padding:9px 13px;background:#a34a58;border:2px solid #632b36;border-radius:14px;box-shadow:0 5px #77313e,0 8px 12px #401d2522}
+.voice-cassette-label{padding:3px;background:#faedd4;border-radius:5px;text-align:center;color:#77313e;font:700 italic .8rem/1.3 var(--serif)}
+.voice-cassette-window{position:relative;display:flex;justify-content:center;align-items:center;gap:20%;height:clamp(38px,13vw,53px);margin-top:3px;background:#402c2c}
+.voice-cassette-window::before{content:"";position:absolute;width:40%;height:6px;background:#e4c8a4}
+.voice-cassette-reel{position:relative;width:19%;aspect-ratio:1;border:3px solid #e4c8a4;border-radius:50%;background:#a34a58;animation:cassette-spin 2s linear infinite paused}
+.voice-cassette-reel::before{content:"";position:absolute;inset:0;border:3px dashed #faedd4;border-radius:50%}
+.voice-cassette.playing .voice-cassette-reel{animation-play-state:running}
+.voice-cassette::after{content:"";display:block;width:62%;height:16%;margin:6px auto 0;border-radius:7px 7px 0 0;background:#77313e}
+@keyframes cassette-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.voice-cassette-reel{animation:none}}
 .car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px;margin-bottom:8px;scrollbar-width:none}.car::-webkit-scrollbar{display:none}
 .card video{background:#f0e6d0;max-height:60vh;object-fit:contain}
 .card .car video{flex:0 0 100%;width:100%;margin:0;scroll-snap-align:center;max-height:60vh;object-fit:contain;background:#f0e6d0}
@@ -566,6 +576,29 @@ function bindCross(n, x) {
     if (ok) { celebrate($('#chk')); revealPhoto(x); saveCross(n, ins, true); markDone(n, x); }
   };
 }
+function voiceNote(url) {
+  return `<div class="voice-note">
+    <div class="voice-cassette" aria-hidden="true">
+      <div class="voice-cassette-label">a little note for you
+        <div class="voice-cassette-window">
+          <span class="voice-cassette-reel"></span>
+          <span class="voice-cassette-reel"></span>
+        </div>
+      </div>
+    </div>
+    <audio controls src="${esc(url)}"></audio>
+  </div>`;
+}
+function bindVoiceNote(card) {
+  const note = card.querySelector('.voice-note');
+  if (!note) return;
+  const audio = note.querySelector('audio');
+  const cassette = note.querySelector('.voice-cassette');
+  audio.addEventListener('playing', () => cassette.classList.add('playing'));
+  for (const event of ['pause', 'waiting', 'ended', 'error']) {
+    audio.addEventListener(event, () => cassette.classList.remove('playing'));
+  }
+}
 function body(x) {
   const tx = x.text ? `<p>${esc(x.text)}</p>` : '', u = x.url || '';
   switch (x.t) {
@@ -579,7 +612,7 @@ function body(x) {
     case 'wordsearch': return tx + wordsearch(x.puzzle, x.saved);
     case 'crossword': return tx + crossword(x.puzzle, x.saved);
     case 'poem': return `<p class="poem">${esc(x.text)}</p>`;
-    case 'message': return (u ? `<audio controls src="${u}"></audio>` : '') + tx;
+    case 'message': return (u ? voiceNote(u) : '') + tx;
   }
   return tx;
 }
@@ -589,6 +622,7 @@ async function show(n) {
   const ps = [x.path, ...(x.extra || [])].filter(Boolean); x.items = [];
   if (ps.length && x.t !== 'crossword' && x.t !== 'code') { const res = await bucket().createSignedUrls(ps, 3600), data = res.data; x.items = ps.map(p => ({u: ((data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u); x.url = x.items[0] && x.items[0].u; if (x.items.length < ps.length) { console.warn('Could not load files', res); toast(`${ps.length - x.items.length} of ${ps.length} files could not be loaded.`); } }
   $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2><div id="pzbar"></div>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); pzBar(n, x); autoVid($('#card'));
+  bindVoiceNote($('#card'));
   $('#ov').classList.add('on'); $('#card .x').focus();
 }
 function close() {
