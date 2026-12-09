@@ -64,16 +64,6 @@ main{max-width:520px;margin:0 auto}
 .card .d{font-size:.85rem;opacity:.7}
 .card img,.card video{width:100%;border-radius:14px;margin-bottom:12px;display:block}
 .card audio{width:100%;margin:6px 0 12px}.card iframe{width:100%;border:0;border-radius:12px;margin-bottom:8px;display:block}
-.voice-cassette{width:min(100%,248px);aspect-ratio:248/152;margin:0 auto 7px;padding:9px 13px;background:#a34a58;border:2px solid #632b36;border-radius:14px;box-shadow:0 5px #77313e,0 8px 12px #401d2522}
-.voice-cassette-label{padding:3px;background:#faedd4;border-radius:5px;text-align:center;color:#77313e;font:700 italic .8rem/1.3 var(--serif)}
-.voice-cassette-window{position:relative;display:flex;justify-content:center;align-items:center;gap:20%;height:clamp(38px,13vw,53px);margin-top:3px;background:#402c2c}
-.voice-cassette-window::before{content:"";position:absolute;width:40%;height:6px;background:#e4c8a4}
-.voice-cassette-reel{position:relative;width:19%;aspect-ratio:1;border:3px solid #e4c8a4;border-radius:50%;background:#a34a58;animation:cassette-spin 2s linear infinite paused}
-.voice-cassette-reel::before{content:"";position:absolute;inset:0;border:3px dashed #faedd4;border-radius:50%}
-.voice-cassette.playing .voice-cassette-reel{animation-play-state:running}
-.voice-cassette::after{content:"";display:block;width:62%;height:16%;margin:6px auto 0;border-radius:7px 7px 0 0;background:#77313e}
-@keyframes cassette-spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.voice-cassette-reel{animation:none}}
 .car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px;margin-bottom:8px;scrollbar-width:none}.car::-webkit-scrollbar{display:none}
 .card video{background:#f0e6d0;max-height:60vh;object-fit:contain}
 .card .car video{flex:0 0 100%;width:100%;margin:0;scroll-snap-align:center;max-height:60vh;object-fit:contain;background:#f0e6d0}
@@ -115,6 +105,15 @@ main{max-width:520px;margin:0 auto}
 .door.open .tick{position:absolute;top:6px;right:8px;z-index:4;width:20px;height:20px;border-radius:50%;background:#2e8b57;color:#fff;font:700 .8rem/20px var(--body);text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .pzbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e4f4e8;border-radius:12px;padding:6px 12px;margin:-4px 0 12px;font-size:.9rem;color:#1f5a3d}
 .redo{font:inherit;font-size:.85rem;border:1px solid #1f5a3d;background:#fff;color:#1f5a3d;border-radius:99px;padding:3px 10px;cursor:pointer}
+.voice-cassette{width:min(100%,248px);aspect-ratio:248/152;margin:0 auto 7px;padding:9px 13px;background:#a34a58;border:2px solid #632b36;border-radius:14px;box-shadow:0 5px #77313e,0 8px 12px #401d2522}
+.voice-cassette-label{padding:3px;background:#faedd4;border-radius:5px;text-align:center;color:#77313e;font:700 italic .8rem/1.3 var(--serif)}
+.voice-cassette-window{position:relative;display:flex;justify-content:center;align-items:center;gap:20%;height:clamp(38px,13vw,53px);margin-top:3px;background:#402c2c}
+.voice-cassette-window::before{content:"";position:absolute;width:40%;height:6px;background:#e4c8a4}
+.voice-cassette-reel{position:relative;width:19%;aspect-ratio:1;border:3px solid #e4c8a4;border-radius:50%;background:#a34a58;animation:cassette-spin 2s linear infinite paused}
+.voice-cassette-reel::before{content:"";position:absolute;inset:0;border:3px dashed #faedd4;border-radius:50%}
+.voice-cassette.playing .voice-cassette-reel{animation-play-state:running}
+.voice-cassette::after{content:"";display:block;width:62%;height:16%;margin:6px auto 0;border-radius:7px 7px 0 0;background:#77313e}
+@keyframes cassette-spin{to{transform:rotate(1turn)}}
 .dots{display:flex;justify-content:center;gap:8px;margin-bottom:12px}.dots i{width:10px;height:10px;border-radius:50%;background:#d8c9a6;cursor:pointer;transition:.2s}.dots i.on{background:var(--red);transform:scale(1.2)}
 .card p{line-height:1.65;margin-bottom:10px;white-space:pre-wrap}
 .card .poem{font-style:italic;font-size:1.1rem;text-align:center;line-height:1.9}
@@ -621,8 +620,7 @@ async function show(n) {
   if (PUZ.includes(x.t)) { x.saved = await loadProg(n); prog[n] = x.saved; }
   const ps = [x.path, ...(x.extra || [])].filter(Boolean); x.items = [];
   if (ps.length && x.t !== 'crossword' && x.t !== 'code') { const res = await bucket().createSignedUrls(ps, 3600), data = res.data; x.items = ps.map(p => ({u: ((data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u); x.url = x.items[0] && x.items[0].u; if (x.items.length < ps.length) { console.warn('Could not load files', res); toast(`${ps.length - x.items.length} of ${ps.length} files could not be loaded.`); } }
-  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2><div id="pzbar"></div>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); pzBar(n, x); autoVid($('#card'));
-  bindVoiceNote($('#card'));
+  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2><div id="pzbar"></div>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); pzBar(n, x); bindVoiceNote($('#card')); autoVid($('#card'));
   $('#ov').classList.add('on'); $('#card .x').focus();
 }
 function close() {
