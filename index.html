@@ -181,7 +181,7 @@ try { sb = supabase.createClient(C.url, C.key); } catch (e) {}
 
 const $ = s => document.querySelector(s);
 const SZ = 'bssw' + 'tsws' + 'wwst' + 'wtws' + 'wwwt' + 'tbwf' + 'FfF'; // one letter per day: s=1x1 w=2x1 t=1x2 b=2x2 f=4x1 F=4x2
-const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'☕',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐',jigsaw:'🧩'};
+const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'🎟️',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐',jigsaw:'🧩'};
 const MONTH = new Date(C.year, 11, 1).toLocaleString('en-GB', {month: 'short'});
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D = {}, opened = {}, me = null, giver = false, testDate = '', intro = true, fresh = 0, peek = {}, pend = false, timer = null;
@@ -463,7 +463,7 @@ function pzBar(n, x) {
 }
 // ----- Scratch card (vouchers): scratch away the coating until about 70% is clear -----
 function scratchCard(x) {
-  return `<div class="scratch"><div class="ticket"><div class="big">☕ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Please redeem from your adoring boyfriend.</p></div><canvas id="sc"></canvas></div>`;
+  return `<div class="scratch"><div class="ticket"><div class="big">🎟️ YOU HAVE WON!!!</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Please redeem from your adoring boyfriend.</p></div><canvas id="sc"></canvas></div>`;
 }
 function bindScratch(n, x, tries = 0) {
   const cv = $('#sc'); if (!cv) return;
