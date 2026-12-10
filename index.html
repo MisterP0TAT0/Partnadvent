@@ -463,7 +463,7 @@ function pzBar(n, x) {
 }
 // ----- Scratch card (vouchers): scratch away the coating until about 70% is clear -----
 function scratchCard(x) {
-  return `<div class="scratch"><div class="ticket"><div class="big">☕ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Redeem in person, any time.</p></div><canvas id="sc"></canvas></div>`;
+  return `<div class="scratch"><div class="ticket"><div class="big">☕ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Please redeem from your adoring boyfriend.</p></div><canvas id="sc"></canvas></div>`;
 }
 function bindScratch(n, x, tries = 0) {
   const cv = $('#sc'); if (!cv) return;
