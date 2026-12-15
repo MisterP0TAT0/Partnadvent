@@ -623,9 +623,9 @@ function swapBox(x) {
   const theirs = giver ? (m
     ? `<p class="swapsub">${esc(C.name)} sent you a song:</p>${spot(m.link)}${m.note ? `<p class="swapq">“${esc(m.note)}”</p>` : ''}`
     : `<p class="swapnote">${esc(C.name)} hasn't shared a song yet.</p>`) : '';
-  return `<div class="swap"><h3>Your turn: send me a song</h3>${giver ? '<p class="swapnote">Organiser view: songs entered here are not saved.</p>' : ''}${theirs}
+  return `<div class="swap"><h3>Time for you to Festive-ly bop me!</h3>${giver ? '<p class="swapnote">Organiser view: songs entered here are not saved.</p>' : ''}${theirs}
 <div id="sw-sent"></div>
-<div id="sw-form"><p>Pick a song for me! In Spotify, tap Share, copy the link and paste it below.</p>
+<div id="sw-form"><p>In Spotify, tap Share, copy the link and paste it below.</p>
 <label for="sw-link">Spotify song link</label><input id="sw-link" type="url" placeholder="https://open.spotify.com/track/…" autocomplete="off">
 <label for="sw-note">Why this song? (optional)</label><textarea id="sw-note" maxlength="500"></textarea>
 <button class="chk" id="sw-prev" type="button">Preview song</button><div id="sw-pv"></div></div></div>`;
