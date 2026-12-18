@@ -131,6 +131,7 @@ main{max-width:520px;margin:0 auto}
 .wd-t.flip{animation:wdflip .55s ease both;animation-delay:calc(var(--k)*280ms)}@keyframes wdflip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 .wd-t.g{background:#6aaa64;border-color:#6aaa64;color:#fff}.wd-t.y{background:#c9b458;border-color:#c9b458;color:#fff}.wd-t.a{background:#787c7e;border-color:#787c7e;color:#fff}
 .wd-row.shake{animation:sh .4s}.wd-msg{text-align:center;min-height:1.5em;font-weight:700}
+#wd-hintbtn{display:block;margin:0 auto 6px}
 .wd-hint{background:#fff6d6;border:1.5px dashed var(--gold);border-radius:12px;padding:10px 14px;margin:6px 0 10px;text-align:center;animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
 .wd-kb{margin-top:8px}.wd-kr{display:flex;gap:5px;justify-content:center;margin-bottom:6px}
 .wd-k{flex:1;max-width:36px;height:46px;border:0;border-radius:6px;background:#d8cfba;font:700 .85rem var(--body);color:var(--ink);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
@@ -142,10 +143,10 @@ main{max-width:520px;margin:0 auto}
 .lt-spot{position:relative;width:min(28%,104px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff6d6,#f0dc9a);border:3px solid #e6b34a;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .lt-bag{font-size:clamp(2rem,10vw,3rem);line-height:1}
 .ltc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .5s}.ltc.gone{opacity:0;pointer-events:none}
-.lt.done .lt-bag{animation:bagjump .6s ease-in-out 3;animation-delay:calc(var(--i)*.15s)}@keyframes bagjump{50%{transform:translateY(-10px) scale(1.2)}}
-.lt.done .lt-spot{box-shadow:0 0 0 3px #ffe39a,0 0 18px 6px rgba(255,214,90,.9)}
+.lt.done .lt-bag{animation:bagjump .5s ease-in-out 1;animation-delay:calc(var(--i)*.15s)}@keyframes bagjump{50%{transform:translateY(-6px) scale(1.1)}}
+.lt.done .lt-spot{box-shadow:0 0 0 3px #ffe39a,0 0 10px 3px rgba(255,214,90,.55)}
 .lt-win{margin-top:14px;text-align:center;font:800 1.2rem var(--serif);color:var(--red);background:linear-gradient(135deg,#fff6d6,#ffe39a);border:2px dashed var(--gold);border-radius:16px;padding:12px;animation:pop .5s cubic-bezier(.2,1.4,.4,1) .3s backwards}
-.lt-win b{display:block;font-size:2.6rem;letter-spacing:.12em;color:#1f5a3d;animation:ltpulse 1s ease-in-out infinite}@keyframes ltpulse{50%{transform:scale(1.12)}}
+.lt-win b{display:block;font-size:2.6rem;letter-spacing:.12em;color:#1f5a3d}
 #lt-res p{text-align:center;margin-top:10px}
 .dots{display:flex;justify-content:center;gap:8px;margin-bottom:12px}.dots i{width:10px;height:10px;border-radius:50%;background:#d8c9a6;cursor:pointer;transition:.2s}.dots i.on{background:var(--red);transform:scale(1.2)}
 .card p{line-height:1.65;margin-bottom:10px;white-space:pre-wrap}
@@ -613,7 +614,7 @@ function wordleBox(x) {
   const w = wdWord(x); if (!w) return '';
   const rows = [...Array(WD_MAX)].map((_, r) => `<div class="wd-row">${[...w].map(() => '<div class="wd-t"></div>').join('')}</div>`).join('');
   const keys = WD_KEYS.map((k, i) => `<div class="wd-kr">${i === 2 ? '<button type="button" class="wd-k wide" data-k="ENTER">Enter</button>' : ''}${[...k].map(c => `<button type="button" class="wd-k" data-k="${c}">${c}</button>`).join('')}${i === 2 ? '<button type="button" class="wd-k wide" data-k="BACK" aria-label="Delete">⌫</button>' : ''}</div>`).join('');
-  return `<div class="wd" style="--n:${w.length}"><p>Guess the secret ${w.length}-letter word. You have ${WD_MAX} tries. Solve it to win a prize!</p><div class="wd-grid">${rows}</div><p id="wd-msg" class="wd-msg"></p><div id="wd-hint"></div><div class="wd-kb">${keys}</div><div id="prize"></div></div>`;
+  return `<div class="wd" style="--n:${w.length}"><p>${esc((x.puzzle || {}).intro || `Guess the secret ${w.length}-letter word. You have ${WD_MAX} tries. Solve it to win a prize!`)}</p><div class="wd-grid">${rows}</div><p id="wd-msg" class="wd-msg"></p><button type="button" class="hintbtn" id="wd-hintbtn">💡 Need a hint?</button><div id="wd-hint"></div><div class="wd-kb">${keys}</div><div id="prize"></div></div>`;
 }
 function showPrize(n, x, quiet) {
   const box = $('#prize'); if (!box) return;
@@ -640,7 +641,9 @@ function bindWordle(n, x) {
     });
     return animate ? L * 280 + 320 : 0;
   };
-  const showHint = () => { hinted = true; if (!$('#wd-hint').firstChild) $('#wd-hint').innerHTML = '<div class="wd-hint">💡 <b>Hint:</b> ' + esc((x.puzzle || {}).hint || "It's a TV show all about baking.") + '</div>'; };
+  const hb = $('#wd-hintbtn');
+  const showHint = () => { hinted = true; if (hb) hb.hidden = true; if (!$('#wd-hint').firstChild) $('#wd-hint').innerHTML = '<div class="wd-hint">💡 <b>Hint:</b> ' + esc((x.puzzle || {}).hint || "It's a TV show all about baking.") + '</div>'; };
+  if (hb) hb.onclick = () => { showHint(); saveProg(n, Object.assign({}, prog[n] || {}, {guesses, hint: true})); };
   const typeRow = () => tiles(guesses.length).forEach((t, i) => { t.textContent = cur[i] || ''; t.classList.toggle('f', !!cur[i]); });
   const clearBoard = () => { rows.forEach(r => [...r.children].forEach(t => { t.textContent = ''; t.className = 'wd-t'; })); Object.values(keyEls).forEach(k => k.classList.remove('g', 'y', 'a')); guesses = []; cur = ''; };
   const submit = () => {
@@ -651,7 +654,7 @@ function bindWordle(n, x) {
     const wait = showRow(r, g, true);
     if (g === W) {
       over = true; saveProg(n, {guesses, solved: true, hint: hinted});
-      setTimeout(() => { msg('🎉 You got it!'); celebrate(root); markDone(n, x); showPrize(n, x); }, wait);
+      setTimeout(() => { msg('🎉 You got it!'); if (hb) hb.hidden = true; celebrate(root); markDone(n, x); showPrize(n, x); }, wait);
     } else if (guesses.length >= WD_MAX) {
       saveProg(n, {guesses: [], hint: true}); over = true;
       setTimeout(() => { showHint(); msg('So close! Have another go.'); }, wait);
@@ -674,12 +677,12 @@ function bindWordle(n, x) {
     if (k && (k === 'ENTER' || k === 'BACK' || /^[A-Z]$/.test(k))) { e.preventDefault(); press(k); }
   };
   guesses.forEach((g, r) => showRow(r, g, false));
-  if (sv.solved) { over = true; msg('🎉 You got it!'); showPrize(n, x, true); }
+  if (sv.solved) { over = true; if (hb) hb.hidden = true; msg('🎉 You got it!'); showPrize(n, x, true); }
   else if (hinted || guesses.length >= WD_MAX - 1) showHint();
 }
 // ----- Lottery (day 20): scratch three circles to reveal three money bags. She always wins, amount never shown -----
 function lotteryBox(x) {
-  return `<div class="lt"><div class="lt-card"><div class="lt-h">🎰 LUCKY MONEY BAGS 🎰</div><p class="lt-s">Scratch off all 3 circles. Find 3 money bags to win!</p><div class="lt-row">${[0, 1, 2].map(i => `<div class="lt-spot" style="--i:${i}"><span class="lt-bag">💰</span><canvas class="ltc"></canvas></div>`).join('')}</div></div><div id="lt-res"></div></div>`;
+  return `<div class="lt"><div class="lt-card"><div class="lt-h">🎰 Test your luck! 🎰</div><p class="lt-s">Scratch off all 3 circles. Find 3 of the same item to win!</p><div class="lt-row">${[0, 1, 2].map(i => `<div class="lt-spot" style="--i:${i}"><span class="lt-bag">💰</span><canvas class="ltc"></canvas></div>`).join('')}</div></div><div id="lt-res"></div></div>`;
 }
 function bindLottery(n, x, tries = 0) {
   const root = $('.lt'); if (!root) return;
@@ -687,7 +690,7 @@ function bindLottery(n, x, tries = 0) {
   const win = quiet => {
     root.classList.add('done');
     $('#lt-res').innerHTML = `<div class="lt-win">🎉 YOU WON 🎉<b>$$$</b></div><p>${esc(x.text || 'Show this ticket to ' + C.from + ' to claim your winnings!')}</p>`;
-    if (!quiet) { celebrate(root, ['💰', '🪙', '✨', '🎉']); setTimeout(() => celebrate(root, ['💰', '🪙']), 900); saveProg(n, Object.assign({}, prog[n] || {}, {spots: [true, true, true], scratched: true, solved: true})); markDone(n, x); }
+    if (!quiet) { celebrate(root, ['💰', '🪙', '✨']); saveProg(n, Object.assign({}, prog[n] || {}, {spots: [true, true, true], scratched: true, solved: true})); markDone(n, x); }
   };
   const open = (i, quiet) => { got[i] = true; spots[i].classList.add('on'); const c = spots[i].querySelector('canvas'); if (c) { c.classList.add('gone'); setTimeout(() => c.remove(), quiet ? 0 : 600); } };
   if (sv.scratched || sv.solved) { spots.forEach((_, i) => open(i, true)); return win(true); }
@@ -702,13 +705,13 @@ function bindLottery(n, x, tries = 0) {
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .5})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
     g.fillStyle = '#6b6f78'; g.font = '800 ' + Math.round(W * .38) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', W / 2, H / 2 + 2);
-    g.globalCompositeOperation = 'destination-out'; g.lineWidth = 10; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.globalCompositeOperation = 'destination-out'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
     // sample points spread evenly over the circle, to measure how much has been scratched away
     const cw = cv.width, ch = cv.height, R = Math.min(cw, ch) / 2 - 2, pts = [...Array(450)].map((_, k) => { const r = R * Math.sqrt(k / 450), a = k * 2.39996; return (Math.floor(ch / 2 + r * Math.sin(a)) * cw + Math.floor(cw / 2 + r * Math.cos(a))) * 4 + 3; });
     const cleared = () => { const d = g.getImageData(0, 0, cw, ch).data; let c = 0; pts.forEach(q => { if (d[q] < 128) c++; }); return c / pts.length; };
     let last = null, done = false, t = 0;
     const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const check = () => { if (done || cleared() < 0.6) return; done = true; open(i); saveProg(n, Object.assign({}, prog[n] || {}, {spots: got.map(Boolean)})); if ([0, 1, 2].every(k => got[k])) setTimeout(() => win(), 650); };
+    const check = () => { if (done || cleared() < 0.8) return; done = true; open(i); saveProg(n, Object.assign({}, prog[n] || {}, {spots: got.map(Boolean)})); if ([0, 1, 2].every(k => got[k])) setTimeout(() => win(), 650); };
     cv.onpointerdown = e => { if (done) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); last = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(last[0] + .1, last[1]); g.stroke(); };
     cv.onpointermove = e => { if (!last || done) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; if (Date.now() - t > 120) { t = Date.now(); check(); } };
     cv.onpointerup = cv.onpointercancel = () => { last = null; check(); };
