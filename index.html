@@ -215,7 +215,7 @@ try { sb = supabase.createClient(C.url, C.key); } catch (e) {}
 
 const $ = s => document.querySelector(s);
 const SZ = 'bssw' + 'tsws' + 'wwst' + 'wtws' + 'wwwt' + 'tbwf' + 'FfF'; // one letter per day: s=1x1 w=2x1 t=1x2 b=2x2 f=4x1 F=4x2
-const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'☕',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐',jigsaw:'🧩',wordle:'🔤',lottery:'🎰'};
+const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'🎟️',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐',jigsaw:'🧩',wordle:'🔤',lottery:'🎰'};
 const MONTH = new Date(C.year, 11, 1).toLocaleString('en-GB', {month: 'short'});
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D = {}, opened = {}, me = null, giver = false, testDate = '', intro = true, fresh = 0, peek = {}, pend = false, timer = null;
@@ -520,7 +520,7 @@ function pzBar(n, x) {
 }
 // ----- Scratch card (vouchers): scratch away the coating until about 70% is clear -----
 function scratchCard(x) {
-  return `<div class="scratch"><div class="ticket"><div class="big">☕ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Redeem in person, any time.</p></div><canvas id="sc"></canvas></div>`;
+  return `<div class="scratch"><div class="ticket"><div class="big">🎟️ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Redeem in person, any time.</p></div><canvas id="sc"></canvas></div>`;
 }
 function bindScratch(n, x, tries = 0) {
   const cv = $('#sc'); if (!cv) return;
@@ -689,7 +689,7 @@ function bindLottery(n, x, tries = 0) {
   const spots = [...root.querySelectorAll('.lt-spot')], sv = x.saved || {}, got = [...(sv.spots || [])];
   const win = quiet => {
     root.classList.add('done');
-    $('#lt-res').innerHTML = `<div class="lt-win">🎉 YOU WON 🎉<b>$$$</b></div><p>${esc(x.text || 'Show this ticket to ' + C.from + ' to claim your winnings!')}</p>`;
+    $('#lt-res').innerHTML = `<div class="lt-win">🎉 YOU WON 🎉<b>£££</b></div><p>${esc(x.text || 'Show this ticket to ' + C.from + ' to claim your winnings!')}</p>`;
     if (!quiet) { celebrate(root, ['💰', '🪙', '✨']); saveProg(n, Object.assign({}, prog[n] || {}, {spots: [true, true, true], scratched: true, solved: true})); markDone(n, x); }
   };
   const open = (i, quiet) => { got[i] = true; spots[i].classList.add('on'); const c = spots[i].querySelector('canvas'); if (c) { c.classList.add('gone'); setTimeout(() => c.remove(), quiet ? 0 : 600); } };
