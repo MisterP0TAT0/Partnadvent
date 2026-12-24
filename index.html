@@ -148,6 +148,22 @@ main{max-width:520px;margin:0 auto}
 .lt-win{margin-top:14px;text-align:center;font:800 1.2rem var(--serif);color:var(--red);background:linear-gradient(135deg,#fff6d6,#ffe39a);border:2px dashed var(--gold);border-radius:16px;padding:12px;animation:pop .5s cubic-bezier(.2,1.4,.4,1) .3s backwards}
 .lt-win b{display:block;font-size:2.6rem;letter-spacing:.12em;color:#1f5a3d}
 #lt-res p{text-align:center;margin-top:10px}
+.cwwrap{overflow-x:auto;margin:8px 0 12px}.cwwrap .cw{margin:0}.cw.wide{max-width:none;width:max-content}.cw.wide .cc input{font-size:1rem;padding-top:4px}
+.envbox{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}.env-tap{text-align:center;font-weight:700;margin-top:14px}
+.env{position:relative;width:min(100%,260px);height:170px;margin:36px auto 8px;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(90,20,35,.28));-webkit-tap-highlight-color:transparent}
+.env::before{content:"";position:absolute;inset:0;background:#c9a45c;border-radius:8px}
+.env-letter{position:absolute;left:9%;right:9%;top:14px;bottom:14px;background:#fffdf5;border-radius:5px;transition:transform .7s ease .15s;z-index:1}
+.env-front{position:absolute;inset:0;background:#f3deaa;border-radius:8px;clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%);z-index:2}
+.env-flap{position:absolute;left:0;right:0;top:0;height:54%;background:#e6c887;border-radius:8px 8px 0 0;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;transition:transform .55s ease,opacity .4s .25s;z-index:3}
+.env-seal{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#b8232f;display:flex;align-items:center;justify-content:center;font-size:1.1rem;z-index:4;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:opacity .3s,transform .3s}
+.env.open{cursor:default}.env.open .env-flap{transform:scaleY(0);opacity:0}.env.open .env-seal{opacity:0;transform:translate(-50%,-50%) scale(.4)}.env.open .env-letter{transform:translateY(-34px)}
+.env:not(.open):hover{transform:translateY(-2px)}
+.env-card{margin-top:14px;background:linear-gradient(135deg,#fff6d6,#ffe39a);border:2px dashed var(--gold);border-radius:18px;padding:18px 16px;font:italic 700 1.25rem/1.45 var(--serif);color:var(--red);text-align:center;white-space:pre-wrap;animation:pop .5s cubic-bezier(.2,1.4,.4,1) backwards}
+.gs-prog{display:flex;align-items:center;gap:10px;margin:8px 0 12px;font-size:.85rem}.gs-bar{flex:1;height:8px;background:#e8dcc0;border-radius:99px;overflow:hidden}.gs-bar i{display:block;height:100%;width:0;background:#6aaa64;transition:width .4s}
+.gs{display:flex;gap:10px;background:#fff;border:1.5px solid #e3d7bb;border-radius:14px;padding:10px 12px;margin-bottom:10px}.gs.ok{background:#e9f6ea;border-color:#9fd0a4}.gs.shake{animation:sh .4s}
+.gs-n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font:700 .85rem var(--body)}.gs.ok .gs-n{background:#2e8b57}
+.gs-b{flex:1;min-width:0}.card .gs-q{font-style:italic;margin-bottom:8px}.gs-row{display:flex;gap:8px}
+.gs-in{flex:1;min-width:0;font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid #c9b88f;background:#fff}.gs-go{padding:8px 14px}.card .gs-m{font-size:.85rem;margin:6px 0 0;min-height:1.2em}
 .dots{display:flex;justify-content:center;gap:8px;margin-bottom:12px}.dots i{width:10px;height:10px;border-radius:50%;background:#d8c9a6;cursor:pointer;transition:.2s}.dots i.on{background:var(--red);transform:scale(1.2)}
 .card p{line-height:1.65;margin-bottom:10px;white-space:pre-wrap}
 .card .poem{font-style:italic;font-size:1.1rem;text-align:center;line-height:1.9}
@@ -215,7 +231,7 @@ try { sb = supabase.createClient(C.url, C.key); } catch (e) {}
 
 const $ = s => document.querySelector(s);
 const SZ = 'bssw' + 'tsws' + 'wwst' + 'wtws' + 'wwwt' + 'tbwf' + 'FfF'; // one letter per day: s=1x1 w=2x1 t=1x2 b=2x2 f=4x1 F=4x2
-const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'🎟️',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐',jigsaw:'🧩',wordle:'🔤',lottery:'🎰'};
+const ICON = {photo:'📷',video:'🎬',music:'🎵',note:'💌',voucher:'☕',poem:'📜',message:'💬',gift:'🎁',crossword:'🧩',wordsearch:'🔍',code:'🔐',jigsaw:'🧩',wordle:'🔤',lottery:'🎰',guess:'🎁'};
 const MONTH = new Date(C.year, 11, 1).toLocaleString('en-GB', {month: 'short'});
 const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D = {}, opened = {}, me = null, giver = false, testDate = '', intro = true, fresh = 0, peek = {}, pend = false, timer = null;
@@ -223,9 +239,10 @@ let D = {}, opened = {}, me = null, giver = false, testDate = '', intro = true, 
 const SWAP = [16, 23];  // song days where Molly sends a song back
 const FEEDBACK = [15];  // voice note day with the funny star-rating review
 const REPLY = [...SWAP, ...FEEDBACK];
+const ENV = [25];  // voice note day: an envelope appears when the voice note finishes
 let dirty = false, prog = {}, replies = {};
 const PK = n => 'advent-prog-' + C.year + '-' + n;
-const PUZ = ['crossword', 'wordsearch', 'code', 'voucher', 'jigsaw', 'wordle', 'lottery'];
+const PUZ = ['crossword', 'wordsearch', 'code', 'voucher', 'jigsaw', 'wordle', 'lottery', 'guess'];
 const isDone = n => !!(prog[n] && (prog[n].solved || prog[n].scratched));
 async function loadProg(n) {
   if (giver) { try { return JSON.parse(localStorage.getItem(PK(n)) || '{}') || {}; } catch (e) { return {}; } }
@@ -377,8 +394,9 @@ function crossword(ws, saved) {
     const q = cells[r + ',' + c];
     g += q ? `<div class="cc">${q.n ? `<span class="cn">${q.n}</span>` : ''}<input maxlength="1" autocomplete="off" autocapitalize="characters" data-r="${r}" data-c="${c}" data-a="${esc(q.ch)}" value="${esc((saved || {})[r + ',' + c] || '')}"></div>` : '<div class="cb"></div>';
   }
-  const list = d => ws.filter(w => w.d === d).sort((a, b) => a.n - b.n).map(w => `<li data-d="${d}" data-r="${w.r}" data-c="${w.c}">${w.n}. ${esc(w.k)} (${w.a.length})</li>`).join('');
-  return `<div class="cw" style="grid-template-columns:repeat(${N},1fr)">${g}</div><div class="cl"><b>Across</b><ol>${list('A')}</ol><b>Down</b><ol>${list('D')}</ol></div><button class="chk" id="chk">Check answers</button><p id="cwm"></p><div id="rev"></div>`;
+  const list = d => ws.filter(w => w.d === d).sort((a, b) => a.n - b.n).map(w => `<li data-d="${d}" data-r="${w.r}" data-c="${w.c}">${w.n}. ${esc(w.k)} (${esc(w.l || w.a.length)})</li>`).join('');
+  const wide = N > 10;
+  return `${wide ? '<p class="swapnote">Swipe sideways to see the whole grid.</p>' : ''}<div class="cwwrap"><div class="cw${wide ? ' wide' : ''}" style="grid-template-columns:repeat(${N},${wide ? '32px' : '1fr'})">${g}</div></div><div class="cl"><b>Across</b><ol>${list('A')}</ol><b>Down</b><ol>${list('D')}</ol></div><button class="chk" id="chk">Check answers</button><p id="cwm"></p><div id="rev"></div>`;
 }
 function giftBox(html) {
   const old = $('#gv'); if (old) old.remove();
@@ -391,7 +409,7 @@ async function revealPhoto(x, quiet) {
   const box = $('#rev');
   if (box && x.path) { box.innerHTML = '<button class="chk" id="again">🎁 See your gift</button>'; $('#again').onclick = () => revealPhoto(x); }
   if (quiet) return;
-  if (!x.path) return giftBox(giver ? '<p>No photo has been added to this day yet. Set its <b>media_path</b> in Supabase to the gift photo, for example surprises/27/gift.jpg.</p>' : '<p>Well done! 🎉</p>');
+  if (!x.path) return;
   try {
     const ps = [x.path, ...(x.extra || [])].filter(Boolean), res = await bucket().createSignedUrls(ps, 3600);
     x.items = ps.map(p => ({u: ((res.data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u);
@@ -520,7 +538,7 @@ function pzBar(n, x) {
 }
 // ----- Scratch card (vouchers): scratch away the coating until about 70% is clear -----
 function scratchCard(x) {
-  return `<div class="scratch"><div class="ticket"><div class="big">🎟️ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Redeem in person, any time.</p></div><canvas id="sc"></canvas></div>`;
+  return `<div class="scratch"><div class="ticket"><div class="big">☕ Voucher</div>${x.text ? `<p>${esc(x.text)}</p>` : ''}<p style="font-size:.85rem;opacity:.75">Redeem in person, any time.</p></div><canvas id="sc"></canvas></div>`;
 }
 function bindScratch(n, x, tries = 0) {
   const cv = $('#sc'); if (!cv) return;
@@ -689,7 +707,7 @@ function bindLottery(n, x, tries = 0) {
   const spots = [...root.querySelectorAll('.lt-spot')], sv = x.saved || {}, got = [...(sv.spots || [])];
   const win = quiet => {
     root.classList.add('done');
-    $('#lt-res').innerHTML = `<div class="lt-win">🎉 YOU WON 🎉<b>£££</b></div><p>${esc(x.text || 'Show this ticket to ' + C.from + ' to claim your winnings!')}</p>`;
+    $('#lt-res').innerHTML = `<div class="lt-win">🎉 YOU WON 🎉<b>$$$</b></div><p>${esc(x.text || 'Show this ticket to ' + C.from + ' to claim your winnings!')}</p>`;
     if (!quiet) { celebrate(root, ['💰', '🪙', '✨']); saveProg(n, Object.assign({}, prog[n] || {}, {spots: [true, true, true], scratched: true, solved: true})); markDone(n, x); }
   };
   const open = (i, quiet) => { got[i] = true; spots[i].classList.add('on'); const c = spots[i].querySelector('canvas'); if (c) { c.classList.add('gone'); setTimeout(() => c.remove(), quiet ? 0 : 600); } };
@@ -716,6 +734,59 @@ function bindLottery(n, x, tries = 0) {
     cv.onpointermove = e => { if (!last || done) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; if (Date.now() - t > 120) { t = Date.now(); check(); } };
     cv.onpointerup = cv.onpointercancel = () => { last = null; check(); };
   });
+}
+// ----- Envelope (day 25): appears when the voice note finishes; tap it to read the message -----
+function envelopeBox(x) {
+  return `<div class="envbox" id="envbox" hidden><p class="env-tap" id="env-tap">💌 You have a letter! Tap the envelope to open it.</p><div class="env" id="env" role="button" tabindex="0" aria-label="Tap to open the envelope"><div class="env-letter"></div><div class="env-front"></div><div class="env-flap"></div><span class="env-seal">💌</span></div><div id="env-msg"></div></div>`;
+}
+function bindEnvelope(n, x) {
+  const box = $('#envbox'); if (!box) return;
+  const sv = x.saved || {}, env = $('#env'), msg = $('#env-msg'), audio = $('.voice-note audio');
+  const text = x.text || "You thought you were done? Here's a little bonus leading up to your birthday! 🎁";
+  const merge = o => saveProg(n, Object.assign({}, prog[n] || {}, o));
+  const openIt = quiet => {
+    env.classList.add('open'); $('#env-tap').textContent = '';
+    const put = () => { msg.innerHTML = `<div class="env-card">${esc(text)}</div>`; };
+    if (quiet) put(); else setTimeout(put, 700);
+  };
+  if (sv.opened) { box.hidden = false; openIt(true); }
+  else if (sv.heard || !audio) box.hidden = false;
+  else audio.addEventListener('ended', () => { box.hidden = false; merge({heard: true}); if (box.scrollIntoView) box.scrollIntoView({behavior: 'smooth', block: 'nearest'}); });
+  const tap = () => { if (env.classList.contains('open')) return; openIt(false); celebrate(env); merge({heard: true, opened: true}); };
+  env.onclick = tap; env.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } };
+}
+// ----- Guessing game (day 27): each message hides a birthday gift; type your guess for each -----
+function guessBox(x) {
+  const p = x.puzzle || {}, items = p.items || []; if (!items.length) return '';
+  const got = (x.saved && x.saved.guessed) || [];
+  const cards = items.map((it, i) => `<div class="gs${got.includes(i) ? ' ok' : ''}" data-i="${i}"><div class="gs-n">${i + 1}</div><div class="gs-b"><p class="gs-q">“${esc(it.clue)}”</p><div class="gs-row"><input class="gs-in" type="text" placeholder="What is it?" autocomplete="off" spellcheck="false" aria-label="Your guess for message ${i + 1}"><button type="button" class="gs-go chk">Guess</button></div><p class="gs-m"></p></div></div>`).join('');
+  return `<p>${esc(p.intro || 'Each little message goes with one of your birthday gifts. Can you guess what each one is?')}</p><div class="gs-prog"><div class="gs-bar"><i></i></div><span id="gs-count"></span></div><div class="gs-list">${cards}</div><div id="gs-end"></div><div id="rev"></div>`;
+}
+function bindGuess(n, x) {
+  const root = $('.gs-list'); if (!root) return;
+  const items = x.puzzle.items, got = new Set((x.saved && x.saved.guessed) || []), tries = {};
+  const nz = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const lev = (a, b) => { const d = Array.from({length: a.length + 1}, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+  // exact match, a listed alternative, or a small typo (1 letter off for longer answers)
+  const same = (g, it) => { const q = nz(g); if (!q) return false; return [it.answer, ...(it.alt || [])].some(t => { const k = nz(t); if (q === k) return true; const lim = k.length >= 12 ? 2 : k.length >= 6 ? 1 : 0; return lim > 0 && lev(q, k) <= lim; }); };
+  const update = () => { $('#gs-count').textContent = `${got.size} of ${items.length} guessed`; $('.gs-bar i').style.width = (got.size / items.length * 100) + '%'; };
+  const finish = quiet => {
+    $('#gs-end').innerHTML = '<p><b>🎉 You guessed them all!</b></p>' + (x.text ? `<div class="reveal now">${esc(x.text)}</div>` : '');
+    if (!quiet) { celebrate($('.gs-prog')); saveProg(n, Object.assign({}, prog[n] || {}, {guessed: [...got], solved: true})); markDone(n, x); }
+    if (x.path) revealPhoto(x, quiet);
+  };
+  root.querySelectorAll('.gs').forEach(card => {
+    const i = +card.dataset.i, inp = card.querySelector('input'), btn = card.querySelector('button'), m = card.querySelector('.gs-m');
+    const lock = () => { card.classList.add('ok'); inp.value = items[i].answer; inp.disabled = true; btn.hidden = true; m.textContent = '✅ Yes!'; };
+    if (got.has(i)) return lock();
+    const go = () => {
+      if (got.has(i)) return;
+      if (same(inp.value, items[i])) { got.add(i); lock(); burst(card); update(); saveProg(n, Object.assign({}, prog[n] || {}, {guessed: [...got]})); if (got.size === items.length) setTimeout(() => finish(), 500); }
+      else { card.classList.add('shake'); setTimeout(() => card.classList.remove('shake'), 400); tries[i] = (tries[i] || 0) + 1; m.textContent = tries[i] >= 3 ? `Not quite. Hint: it starts with “${items[i].answer[0].toUpperCase()}”.` : 'Not quite. Try again!'; }
+    };
+    btn.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  });
+  update(); if (got.size === items.length) finish(true);
 }
 let cwTimer, cwWarned = false;
 function saveCross(n, ins, solved) {
@@ -861,17 +932,18 @@ function body(x) {
     case 'wordsearch': return tx + wordsearch(x.puzzle, x.saved);
     case 'crossword': return tx + crossword(x.puzzle, x.saved);
     case 'poem': return `<p class="poem">${esc(x.text)}</p>`;
-    case 'message': return (u ? voiceNote(u) : '') + tx + (FEEDBACK.includes(x.n) ? feedbackBox(x) : '');
+    case 'message': return (u ? voiceNote(u) : '') + (ENV.includes(x.n) ? envelopeBox(x) : tx) + (FEEDBACK.includes(x.n) ? feedbackBox(x) : '');
+    case 'guess': return guessBox(x);
   }
   return tx;
 }
 async function show(n) {
   const x = D[n]; if (!x) return;
-  if (PUZ.includes(x.t) || REPLY.includes(n)) { x.saved = await loadProg(n); prog[n] = x.saved; }
+  if (PUZ.includes(x.t) || REPLY.includes(n) || ENV.includes(n)) { x.saved = await loadProg(n); prog[n] = x.saved; }
   if (giver && REPLY.includes(n)) { const r = await sb.from('calendar_crossword').select('guesses').eq('day', n).maybeSingle(); x.molly = r.data && r.data.guesses; }
   const ps = [x.path, ...(x.extra || [])].filter(Boolean); x.items = [];
-  if (ps.length && !['crossword', 'code', 'wordle'].includes(x.t)) { const res = await bucket().createSignedUrls(ps, 3600), data = res.data; x.items = ps.map(p => ({u: ((data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u); x.url = x.items[0] && x.items[0].u; if (x.items.length < ps.length) { console.warn('Could not load files', res); toast(`${ps.length - x.items.length} of ${ps.length} files could not be loaded.`); } }
-  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2><div id="pzbar"></div>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); pzBar(n, x); bindVoiceNote($('#card')); bindSwap(n, x); bindFeedback(n, x); bindWordle(n, x); bindLottery(n, x); autoVid($('#card'));
+  if (ps.length && !['crossword', 'code', 'wordle', 'guess'].includes(x.t)) { const res = await bucket().createSignedUrls(ps, 3600), data = res.data; x.items = ps.map(p => ({u: ((data || []).find(f => f.path === p) || {}).signedUrl, v: /\.(mp4|m4v|mov|webm)$/i.test(p)})).filter(i => i.u); x.url = x.items[0] && x.items[0].u; if (x.items.length < ps.length) { console.warn('Could not load files', res); toast(`${ps.length - x.items.length} of ${ps.length} files could not be loaded.`); } }
+  $('#card').innerHTML = `<button class="x" aria-label="Close">×</button><div class="d">${n} ${MONTH}</div><h2>${esc(x.title)}</h2><div id="pzbar"></div>${body(x)}`; $('#ov').classList.add('on'); bindCar(x); bindCross(n, x); bindWord(n, x); bindCode(n, x); bindScratch(n, x); bindJig(n, x); pzBar(n, x); bindVoiceNote($('#card')); bindSwap(n, x); bindFeedback(n, x); bindWordle(n, x); bindLottery(n, x); bindEnvelope(n, x); bindGuess(n, x); autoVid($('#card'));
   $('#ov').classList.add('on'); $('#card .x').focus();
 }
 function close() {
